@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Header Tint – legt eine halbtransparente Farbfläche über die Kopfleiste
+// eines Fensters. Die Farbe wählt man im Fenstermenü (Rechtsklick auf die
+// Kopfleiste bzw. Alt+Leertaste) im Untermenü "Kopfleiste färben".
+// Alternativ setzt ein Programm kurzzeitig den Titel "🎨 <farbe>": Die Farbe
+// bleibt am Fenster haften, auch wenn der Titel danach wieder dynamisch
+// überschrieben wird. "🎨 aus" entfernt sie.
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import St from 'gi://St';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import {WindowMenu} from 'resource:///org/gnome/shell/ui/windowMenu.js';
+
+// Farbname -> RGB
+const COLORS = new Map([
+    ['rot', '224,27,36'],
+    ['orange', '255,120,0'],
+    ['gelb', '246,211,45'],
+    ['gruen', '51,209,122'],
+    ['blau', '53,132,228'],
+    ['lila', '145,65,172'],
+    ['braun', '134,94,60'],
+    ['schwarz', '61,56,70'],
+    ['weiss', '222,221,218'],
+]);
+// Farbname -> Beschriftung im Fenstermenü
+const COLOR_LABELS = new Map([
+    ['rot', 'Rot'],
+    ['orange', 'Orange'],
+    ['gelb', 'Gelb'],
+    ['gruen', 'Grün'],
+    ['blau', 'Blau'],
+    ['lila', 'Lila'],
+    ['braun', 'Braun'],
+    ['schwarz', 'Schwarz'],
+    ['weiss', 'Weiß'],
+]);
+const MARKER = /^🎨\s*([a-z]+)/;
+const MENU_TITLE = 'Kopfleiste färben';
+const MENU_OFF_LABEL = 'Aus';
+const SWATCH_SIZE = 14; // Kantenlänge des Farbmusters im Menü (px)
+
+// Anpassen: Höhe der Kopfleiste (libadwaita/Ptyxis ~46 px, GNOME Terminal ~38–46 px)
+const HEADER_HEIGHT = 46;
+const ALPHA = 0.45;   // Deckkraft der Farbfläche
+const RADIUS = 12;    // Eckenradius oben bei nicht maximierten Fenstern
+
+// Gemerkte Farben je Fenster (stable sequence). Liegt auf Modulebene, damit sie
+// ein disable()/enable() der Extension (z.B. beim Sperrbildschirm) überstehen.
+const savedColors = new Map();
+
+export default class HeaderTint extends Extension {
+    enable() {
+        this._windows = new Map();
+        this._createdId = global.display.connect('window-created',
+            (_display, win) => this._track(win));
+        for (const actor of global.get_window_actors())
+            this._track(actor.get_meta_window());
+
+        // Fenstermenü um das Untermenü "Kopfleiste färben" erweitern
+        const ext = this;
+        this._origBuildMenu = WindowMenu.prototype._buildMenu;
+        const origBuildMenu = this._origBuildMenu;
+        WindowMenu.prototype._buildMenu = function (window) {
+            origBuildMenu.call(this, window);
+            try {
+                ext._addColorMenu(this, window);
+            } catch (e) {
+                console.error(`header-tint: Fenstermenü: ${e}`);
+            }
+        };
+    }
+
+    disable() {
+        if (this._origBuildMenu) {
+            WindowMenu.prototype._buildMenu = this._origBuildMenu;
+            this._origBuildMenu = null;
+        }
+        global.display.disconnect(this._createdId);
+        for (const win of [...this._windows.keys()])
+            this._untrack(win);
+        this._windows = null;
+    }
+
+    _addColorMenu(menu, window) {
+        const current = savedColors.get(window.get_stable_sequence()) ?? null;
+        const sub = new PopupMenu.PopupSubMenuMenuItem(MENU_TITLE);
+
+        for (const [name, rgb] of COLORS) {
+            const item = sub.menu.addAction(COLOR_LABELS.get(name) ?? name,
+                () => this._setColor(window, rgb));
+            item.setOrnament(rgb === current
+                ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NO_DOT);
+            const swatch = new St.Widget({
+                style: `background-color: rgb(${rgb}); border-radius: 3px;`,
+                width: SWATCH_SIZE,
+                height: SWATCH_SIZE,
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            item.insert_child_below(swatch, item.label);
+        }
+
+        const off = sub.menu.addAction(MENU_OFF_LABEL,
+            () => this._setColor(window, null));
+        off.setOrnament(current === null
+            ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NO_DOT);
+
+        // Vor dem letzten Trenner (über "Schließen") einfügen, sonst ans Ende
+        const items = menu._getMenuItems();
+        let pos = items.length;
+        for (let i = items.length - 1; i >= 0; i--) {
+            if (items[i] instanceof PopupMenu.PopupSeparatorMenuItem) {
+                pos = i;
+                break;
+            }
+        }
+        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(), pos);
+        menu.addMenuItem(sub, pos + 1);
+    }
+
+    _setColor(win, rgb) {
+        if (!this._windows)
+            return;
+        if (!this._windows.has(win))
+            this._track(win);
+        const state = this._windows.get(win);
+        if (!state)
+            return;
+        state.rgb = rgb;
+        if (rgb)
+            savedColors.set(win.get_stable_sequence(), rgb);
+        else
+            savedColors.delete(win.get_stable_sequence());
+        this._update(win);
+    }
+
+    _track(win) {
+        if (!win || this._windows.has(win))
+            return;
+        // markerTitle: zuletzt ausgewerteter Marker-Titel. Ein Marker wirkt nur
+        // einmal, damit eine Farbwahl im Menü nicht beim nächsten Neuzeichnen
+        // vom noch stehenden "🎨 <farbe>"-Titel überschrieben wird.
+        const state = {overlay: null, ids: [], idleId: 0, markerTitle: null,
+            rgb: savedColors.get(win.get_stable_sequence()) ?? null};
+        this._windows.set(win, state);
+
+        const update = () => this._update(win);
+        state.ids.push(win.connect('notify::title', update));
+        state.ids.push(win.connect('size-changed', update));
+        state.ids.push(win.connect('unmanaged', () => {
+            // Fenster geschlossen -> gemerkte Farbe verwerfen
+            savedColors.delete(win.get_stable_sequence());
+            this._untrack(win);
+        }));
+        update();
+    }
+
+    _untrack(win) {
+        const state = this._windows?.get(win);
+        if (!state)
+            return;
+        for (const id of state.ids)
+            win.disconnect(id);
+        if (state.idleId)
+            GLib.source_remove(state.idleId);
+        try {
+            state.overlay?.destroy();
+        } catch (_e) {
+            // Actor wurde schon mit dem Fenster zerstört
+        }
+        this._windows.delete(win);
+    }
+
+    _isMaximized(win) {
+        if (typeof win.is_maximized === 'function')
+            return win.is_maximized();
+        return win.get_maximized?.() === 3; // Meta.MaximizeFlags.BOTH
+    }
+
+    _update(win) {
+        const state = this._windows?.get(win);
+        if (!state)
+            return;
+
+        // Beim Erzeugen existiert der Actor evtl. noch nicht -> später erneut versuchen
+        const actor = win.get_compositor_private();
+        if (!actor) {
+            if (!state.idleId) {
+                state.idleId = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                    state.idleId = 0;
+                    this._update(win);
+                    return GLib.SOURCE_REMOVE;
+                });
+            }
+            return;
+        }
+
+        // Marker im Titel? Dann Farbe am Fenster einrasten (oder löschen)
+        const title = (win.get_title() ?? '').trim();
+        const match = title.match(MARKER);
+        if (!match)
+            state.markerTitle = null;
+        if (match && title !== state.markerTitle) {
+            state.markerTitle = title;
+            state.rgb = match[1] === 'aus' ? null : COLORS.get(match[1]) ?? state.rgb;
+            if (state.rgb)
+                savedColors.set(win.get_stable_sequence(), state.rgb);
+            else
+                savedColors.delete(win.get_stable_sequence());
+        }
+        const rgb = state.rgb;
+
+        if (!rgb || win.is_fullscreen()) {
+            state.overlay?.hide();
+            return;
+        }
+
+        if (!state.overlay) {
+            // reactive: false -> Klicks gehen durch die Fläche hindurch
+            state.overlay = new St.Widget({reactive: false});
+            actor.add_child(state.overlay);
+        }
+
+        // Fenster-Actor umfasst auch Schatten; Kopfleiste beginnt am Frame-Rect
+        const frame = win.get_frame_rect();
+        const buffer = win.get_buffer_rect();
+        const r = this._isMaximized(win) ? 0 : RADIUS;
+
+        state.overlay.set_style(
+            `background-color: rgba(${rgb}, ${ALPHA}); border-radius: ${r}px ${r}px 0 0;`);
+        state.overlay.set_position(frame.x - buffer.x, frame.y - buffer.y);
+        state.overlay.set_size(frame.width, HEADER_HEIGHT);
+        state.overlay.show();
+    }
+}

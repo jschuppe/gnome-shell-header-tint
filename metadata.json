@@ -1,0 +1,19 @@
+{
+  "uuid": "header-tint@jschuppe.github.io",
+  "name": "Header Tint",
+  "description": "Tints the header bar of individual windows with a color, chosen from the window menu or set via a title marker (\"🎨 <color>\").",
+  "url": "https://github.com/jschuppe/gnome-shell-header-tint",
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
+  ],
+  "session-modes": [
+    "user",
+    "unlock-dialog"
+  ]
+}

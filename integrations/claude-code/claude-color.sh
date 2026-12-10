@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Sendet den Farb-Marker "🎨 <farbe>" als Terminaltitel, auch aus Claude-Code-
+# Subprozessen (Bash-Tool, Hooks, Slash-Commands), die selbst kein /dev/tty haben.
+# Die Extension merkt sich die Farbe am Fenster; Claude darf den Titel danach
+# ganz normal dynamisch überschreiben.
+#
+# Aufruf: claude-color.sh <farbe>
+#   farbe: rot orange gelb grün blau lila braun schwarz weiß | aus
+
+case "${1:-}" in
+  rot|red)             color="rot" ;;
+  orange)              color="orange" ;;
+  gelb|yellow)         color="gelb" ;;
+  grün|gruen|green)    color="gruen" ;;
+  blau|blue)           color="blau" ;;
+  lila|violett|purple) color="lila" ;;
+  braun|brown)         color="braun" ;;
+  schwarz|black)       color="schwarz" ;;
+  weiß|weiss|white)    color="weiss" ;;
+  aus|off)             color="aus" ;;
+  *) echo "Unbekannte Farbe: ${1:-<leer>}" >&2; exit 1 ;;
+esac
+
+# In der Prozesskette nach oben laufen, bis ein Prozess an einem /dev/pts hängt
+pid=$$
+tty=""
+while [ -n "$pid" ] && [ "$pid" -gt 1 ]; do
+  for fd in 0 1 2; do
+    t=$(readlink "/proc/$pid/fd/$fd" 2>/dev/null)
+    case "$t" in
+      /dev/pts/*) tty="$t"; break 2 ;;
+    esac
+  done
+  pid=$(ps -o ppid= -p "$pid" | tr -d ' ')
+done
+
+if [ -z "$tty" ] || [ ! -w "$tty" ]; then
+  echo "Kein beschreibbares Terminal gefunden." >&2
+  exit 1
+fi
+
+printf '\033]0;🎨 %s\007' "$color" > "$tty"
+echo "Farbe gesetzt: $color ($tty)"
