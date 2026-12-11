@@ -17,46 +17,46 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: extension.js:22
+#: extension.js:23
 msgid "Red"
 msgstr ""
 
-#: extension.js:23
+#: extension.js:24
 msgid "Orange"
 msgstr ""
 
-#: extension.js:24
+#: extension.js:25
 msgid "Yellow"
 msgstr ""
 
-#: extension.js:25
+#: extension.js:26
 msgid "Green"
 msgstr ""
 
-#: extension.js:26
+#: extension.js:27
 msgid "Blue"
 msgstr ""
 
-#: extension.js:27
+#: extension.js:28
 msgid "Purple"
 msgstr ""
 
-#: extension.js:28
+#: extension.js:29
 msgid "Brown"
 msgstr ""
 
-#: extension.js:29
+#: extension.js:30
 msgid "Black"
 msgstr ""
 
-#: extension.js:30
+#: extension.js:31
 msgid "White"
 msgstr ""
 
-#: extension.js:35
+#: extension.js:36
 msgid "Tint Header Bar"
 msgstr ""
 
-#: extension.js:36
+#: extension.js:37
 msgid "Off"
 msgstr ""

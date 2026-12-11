@@ -8,6 +8,7 @@
 // überschrieben wird. "🎨 aus" entfernt sie.
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 import St from 'gi://St';
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -40,6 +41,15 @@ const SWATCH_SIZE = 14; // Kantenlänge des Farbmusters im Menü (px)
 const HEADER_HEIGHT = 46;
 const ALPHA = 0.45;   // Deckkraft der Farbfläche
 const RADIUS = 12;    // Eckenradius oben bei nicht maximierten Fenstern
+
+// Nur Fenster mit Kopfleiste verfolgen, nicht Menüs, Tooltips, Popups usw.
+const TINTABLE_TYPES = new Set([
+    Meta.WindowType.NORMAL,
+    Meta.WindowType.DIALOG,
+    Meta.WindowType.MODAL_DIALOG,
+]);
+// So oft wartet _update() höchstens auf den Actor eines neuen Fensters
+const MAX_ACTOR_RETRIES = 10;
 
 // Gemerkte Farben je Fenster (stable sequence). Liegt auf Modulebene, damit sie
 // ein disable()/enable() der Extension (z.B. beim Sperrbildschirm) überstehen.
@@ -79,6 +89,8 @@ export default class HeaderTint extends Extension {
     }
 
     _addColorMenu(menu, window) {
+        if (!TINTABLE_TYPES.has(window.get_window_type()))
+            return;
         const current = savedColors.get(window.get_stable_sequence()) ?? null;
         const sub = new PopupMenu.PopupSubMenuMenuItem(_(MENU_TITLE));
 
@@ -131,7 +143,8 @@ export default class HeaderTint extends Extension {
     }
 
     _track(win) {
-        if (!win || this._windows.has(win))
+        if (!win || this._windows.has(win) ||
+            !TINTABLE_TYPES.has(win.get_window_type()))
             return;
         // markerTitle: zuletzt ausgewerteter Marker-Titel. Ein Marker wirkt nur
         // einmal, damit eine Farbwahl im Menü nicht beim nächsten Neuzeichnen
@@ -173,18 +186,21 @@ export default class HeaderTint extends Extension {
         return win.get_maximized?.() === 3; // Meta.MaximizeFlags.BOTH
     }
 
-    _update(win) {
+    // retry: Zahl der bisherigen Versuche, auf den Actor zu warten. Aufrufe aus
+    // Signalen beginnen bei 0, nur die Leerlauf-Wiederholung zählt hoch.
+    _update(win, retry = 0) {
         const state = this._windows?.get(win);
         if (!state)
             return;
 
-        // Beim Erzeugen existiert der Actor evtl. noch nicht -> später erneut versuchen
+        // Beim Erzeugen existiert der Actor evtl. noch nicht -> später erneut
+        // versuchen, aber nicht endlos
         const actor = win.get_compositor_private();
         if (!actor) {
-            if (!state.idleId) {
+            if (!state.idleId && retry < MAX_ACTOR_RETRIES) {
                 state.idleId = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
                     state.idleId = 0;
-                    this._update(win);
+                    this._update(win, retry + 1);
                     return GLib.SOURCE_REMOVE;
                 });
             }
