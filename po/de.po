@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: header-tint\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 08:54+0100\n"
+"POT-Creation-Date: 2026-12-11 09:07+0100\n"
 "PO-Revision-Date: 2026-12-11 08:15+0100\n"
 "Last-Translator: Jirka Schuppe\n"
 "Language-Team: none\n"
@@ -52,10 +52,10 @@ msgstr "Schwarz"
 msgid "White"
 msgstr "Weiß"
 
-#: extension.js:36
+#: extension.js:50
 msgid "Tint Header Bar"
 msgstr "Kopfleiste färben"
 
-#: extension.js:37
+#: extension.js:51
 msgid "Off"
 msgstr "Aus"

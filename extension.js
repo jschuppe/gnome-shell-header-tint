@@ -3,9 +3,9 @@
 // eines Fensters. Die Farbe wählt man im Fenstermenü (Rechtsklick auf die
 // Kopfleiste bzw. Alt+Leertaste) im Untermenü "Tint Header Bar" (deutsch:
 // "Kopfleiste färben"; Übersetzungen liegen unter po/).
-// Alternativ setzt ein Programm kurzzeitig den Titel "🎨 <farbe>": Die Farbe
-// bleibt am Fenster haften, auch wenn der Titel danach wieder dynamisch
-// überschrieben wird. "🎨 aus" entfernt sie.
+// Alternativ setzt ein Programm kurzzeitig den Titel "🎨 <farbe>" (englischer
+// oder deutscher Name): Die Farbe bleibt am Fenster haften, auch wenn der Titel
+// danach wieder dynamisch überschrieben wird. "🎨 off" bzw. "🎨 aus" entfernt sie.
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
@@ -18,21 +18,35 @@ import {WindowMenu} from 'resource:///org/gnome/shell/ui/windowMenu.js';
 // funktioniert erst, wenn die Extension geladen ist, nicht schon beim Import.
 const N_ = s => s;
 
-// Marker-Farbname -> RGB und (englische) Beschriftung im Fenstermenü
+// Marker-Farbname -> RGB und Beschriftung im Fenstermenü
 const COLORS = new Map([
-    ['rot', {rgb: '224,27,36', label: N_('Red')}],
+    ['red', {rgb: '224,27,36', label: N_('Red')}],
     ['orange', {rgb: '255,120,0', label: N_('Orange')}],
-    ['gelb', {rgb: '246,211,45', label: N_('Yellow')}],
-    ['gruen', {rgb: '51,209,122', label: N_('Green')}],
-    ['blau', {rgb: '53,132,228', label: N_('Blue')}],
-    ['lila', {rgb: '145,65,172', label: N_('Purple')}],
-    ['braun', {rgb: '134,94,60', label: N_('Brown')}],
-    ['schwarz', {rgb: '61,56,70', label: N_('Black')}],
-    ['weiss', {rgb: '222,221,218', label: N_('White')}],
+    ['yellow', {rgb: '246,211,45', label: N_('Yellow')}],
+    ['green', {rgb: '51,209,122', label: N_('Green')}],
+    ['blue', {rgb: '53,132,228', label: N_('Blue')}],
+    ['purple', {rgb: '145,65,172', label: N_('Purple')}],
+    ['brown', {rgb: '134,94,60', label: N_('Brown')}],
+    ['black', {rgb: '61,56,70', label: N_('Black')}],
+    ['white', {rgb: '222,221,218', label: N_('White')}],
 ]);
 const MARKER = /^🎨\s*([a-zäöüß]+)/;
-// Umlaute im Marker auf die Schlüssel von COLORS abbilden ("grün" -> "gruen")
+const MARKER_OFF = 'off';
+// Umlaute im Marker umschreiben, bevor die Namen nachgeschlagen werden
 const UMLAUTS = {'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss'};
+// Deutsche Marker-Namen -> englische Schlüssel von COLORS (bzw. MARKER_OFF)
+const MARKER_ALIASES = {
+    rot: 'red',
+    gelb: 'yellow',
+    gruen: 'green',
+    blau: 'blue',
+    lila: 'purple',
+    violett: 'purple',
+    braun: 'brown',
+    schwarz: 'black',
+    weiss: 'white',
+    aus: 'off',
+};
 const MENU_TITLE = N_('Tint Header Bar');
 const MENU_OFF_LABEL = N_('Off');
 const SWATCH_SIZE = 14; // Kantenlänge des Farbmusters im Menü (px)
@@ -214,8 +228,9 @@ export default class HeaderTint extends Extension {
             state.markerTitle = null;
         if (match && title !== state.markerTitle) {
             state.markerTitle = title;
-            const name = match[1].replace(/[äöüß]/g, c => UMLAUTS[c]);
-            state.rgb = name === 'aus' ? null : COLORS.get(name)?.rgb ?? state.rgb;
+            let name = match[1].replace(/[äöüß]/g, c => UMLAUTS[c]);
+            name = MARKER_ALIASES[name] ?? name;
+            state.rgb = name === MARKER_OFF ? null : COLORS.get(name)?.rgb ?? state.rgb;
             if (state.rgb)
                 savedColors.set(win.get_stable_sequence(), state.rgb);
             else

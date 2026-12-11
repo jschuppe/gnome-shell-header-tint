@@ -5,19 +5,20 @@
 # Fenster; der Titel darf danach ganz normal dynamisch überschrieben werden.
 #
 # Aufruf: header-tint.sh <farbe>
-#   farbe: rot orange gelb grün blau lila braun schwarz weiß | aus
+#   farbe: red orange yellow green blue purple brown black white | off
+#          (oder deutsch: rot orange gelb grün blau lila braun schwarz weiß | aus)
 
 case "${1:-}" in
-  rot|red)             color="rot" ;;
+  red|rot)             color="red" ;;
   orange)              color="orange" ;;
-  gelb|yellow)         color="gelb" ;;
-  grün|gruen|green)    color="gruen" ;;
-  blau|blue)           color="blau" ;;
-  lila|violett|purple) color="lila" ;;
-  braun|brown)         color="braun" ;;
-  schwarz|black)       color="schwarz" ;;
-  weiß|weiss|white)    color="weiss" ;;
-  aus|off)             color="aus" ;;
+  yellow|gelb)         color="yellow" ;;
+  green|grün|gruen)    color="green" ;;
+  blue|blau)           color="blue" ;;
+  purple|lila|violett) color="purple" ;;
+  brown|braun)         color="brown" ;;
+  black|schwarz)       color="black" ;;
+  white|weiß|weiss)    color="white" ;;
+  off|aus)             color="off" ;;
   *) echo "Unbekannte Farbe: ${1:-<leer>}" >&2; exit 1 ;;
 esac
 

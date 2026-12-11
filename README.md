@@ -21,12 +21,14 @@ Any program can set the color by briefly setting the window title to
 changed again right afterwards.
 
 ```sh
-printf '\033]0;🎨 blau\007'   # tint the current terminal window blue
-printf '\033]0;🎨 aus\007'    # remove the tint
+printf '\033]0;🎨 blue\007'   # tint the current terminal window blue
+printf '\033]0;🎨 off\007'    # remove the tint
 ```
 
-Colors: `rot`, `orange`, `gelb`, `gruen`, `blau`, `lila`, `braun`, `schwarz`,
-`weiss`, and `aus` to remove the tint. `grün` and `weiß` work as well.
+Colors: `red`, `orange`, `yellow`, `green`, `blue`, `purple`, `brown`, `black`,
+`white`, and `off` to remove the tint. The German names work as well (`rot`,
+`gelb`, `grün`/`gruen`, `blau`, `lila`, `braun`, `schwarz`, `weiß`/`weiss`,
+`aus`).
 
 ## Installation
 
@@ -67,7 +69,8 @@ msgmerge --update po/de.po po/header-tint.pot     # existing language
 msginit -i po/header-tint.pot -o po/fr.po -l fr   # new language
 ```
 
-The color names in the title marker are not translated (see above).
+The color names in the title marker are fixed (English and German, see above)
+and do not depend on the language setting.
 
 ## Lock screen
 
@@ -83,17 +86,18 @@ and be redrawn on every unlock.
 window it runs in. It walks up the process tree to find the terminal, so it
 also works from subprocesses without their own TTY, such as tool calls, hooks
 or slash commands of AI assistants (Claude Code, Codex, Gemini CLI, ...).
-German and English color names are accepted (`grün`/`green`, `weiß`/`white`,
-...).
+It accepts the same English and German color names as the title marker.
 
 ```sh
-integrations/header-tint.sh blau
+integrations/header-tint.sh blue
 ```
 
 ### Claude Code
 
-`integrations/claude-code` adds a `/farbe <color>` slash command to Claude Code
-that tints the terminal window Claude runs in. It installs
+`integrations/claude-code` adds a `/tint <color>` slash command to Claude Code
+that tints the terminal window Claude runs in, e.g. `/tint blue` or `/tint off`.
+`/farbe <farbe>` is the same command in German. Both accept English and German
+color names and work regardless of the system language. The installer copies
 `integrations/header-tint.sh` to `~/.claude/bin`.
 
 ```sh

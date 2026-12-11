@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: header-tint\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 08:54+0100\n"
+"POT-Creation-Date: 2026-12-11 09:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -53,10 +53,10 @@ msgstr ""
 msgid "White"
 msgstr ""
 
-#: extension.js:36
+#: extension.js:50
 msgid "Tint Header Bar"
 msgstr ""
 
-#: extension.js:37
+#: extension.js:51
 msgid "Off"
 msgstr ""
