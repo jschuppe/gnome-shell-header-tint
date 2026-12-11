@@ -1,0 +1,61 @@
+# German translation for header-tint.
+# This file is distributed under the same license as the header-tint package.
+# Jirka Schuppe, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: header-tint\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-11 08:54+0100\n"
+"PO-Revision-Date: 2026-12-11 08:15+0100\n"
+"Last-Translator: Jirka Schuppe\n"
+"Language-Team: none\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: extension.js:22
+msgid "Red"
+msgstr "Rot"
+
+#: extension.js:23
+msgid "Orange"
+msgstr "Orange"
+
+#: extension.js:24
+msgid "Yellow"
+msgstr "Gelb"
+
+#: extension.js:25
+msgid "Green"
+msgstr "Grün"
+
+#: extension.js:26
+msgid "Blue"
+msgstr "Blau"
+
+#: extension.js:27
+msgid "Purple"
+msgstr "Lila"
+
+#: extension.js:28
+msgid "Brown"
+msgstr "Braun"
+
+#: extension.js:29
+msgid "Black"
+msgstr "Schwarz"
+
+#: extension.js:30
+msgid "White"
+msgstr "Weiß"
+
+#: extension.js:35
+msgid "Tint Header Bar"
+msgstr "Kopfleiste färben"
+
+#: extension.js:36
+msgid "Off"
+msgstr "Aus"

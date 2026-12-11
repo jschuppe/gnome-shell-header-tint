@@ -1,34 +1,39 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Header Tint – legt eine halbtransparente Farbfläche über die Kopfleiste
 // eines Fensters. Die Farbe wählt man im Fenstermenü (Rechtsklick auf die
-// Kopfleiste bzw. Alt+Leertaste) im Untermenü "Kopfleiste färben".
+// Kopfleiste bzw. Alt+Leertaste) im Untermenü "Tint Header Bar" (deutsch:
+// "Kopfleiste färben"; Übersetzungen liegen unter po/).
 // Alternativ setzt ein Programm kurzzeitig den Titel "🎨 <farbe>": Die Farbe
 // bleibt am Fenster haften, auch wenn der Titel danach wieder dynamisch
 // überschrieben wird. "🎨 aus" entfernt sie.
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
-import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {WindowMenu} from 'resource:///org/gnome/shell/ui/windowMenu.js';
 
-// Farbname -> RGB und Beschriftung im Fenstermenü
+// Markiert Texte für xgettext, übersetzt wird erst beim Aufbau des Menüs: _()
+// funktioniert erst, wenn die Extension geladen ist, nicht schon beim Import.
+const N_ = s => s;
+
+// Marker-Farbname -> RGB und (englische) Beschriftung im Fenstermenü
 const COLORS = new Map([
-    ['rot', {rgb: '224,27,36', label: 'Rot'}],
-    ['orange', {rgb: '255,120,0', label: 'Orange'}],
-    ['gelb', {rgb: '246,211,45', label: 'Gelb'}],
-    ['gruen', {rgb: '51,209,122', label: 'Grün'}],
-    ['blau', {rgb: '53,132,228', label: 'Blau'}],
-    ['lila', {rgb: '145,65,172', label: 'Lila'}],
-    ['braun', {rgb: '134,94,60', label: 'Braun'}],
-    ['schwarz', {rgb: '61,56,70', label: 'Schwarz'}],
-    ['weiss', {rgb: '222,221,218', label: 'Weiß'}],
+    ['rot', {rgb: '224,27,36', label: N_('Red')}],
+    ['orange', {rgb: '255,120,0', label: N_('Orange')}],
+    ['gelb', {rgb: '246,211,45', label: N_('Yellow')}],
+    ['gruen', {rgb: '51,209,122', label: N_('Green')}],
+    ['blau', {rgb: '53,132,228', label: N_('Blue')}],
+    ['lila', {rgb: '145,65,172', label: N_('Purple')}],
+    ['braun', {rgb: '134,94,60', label: N_('Brown')}],
+    ['schwarz', {rgb: '61,56,70', label: N_('Black')}],
+    ['weiss', {rgb: '222,221,218', label: N_('White')}],
 ]);
 const MARKER = /^🎨\s*([a-zäöüß]+)/;
 // Umlaute im Marker auf die Schlüssel von COLORS abbilden ("grün" -> "gruen")
 const UMLAUTS = {'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss'};
-const MENU_TITLE = 'Kopfleiste färben';
-const MENU_OFF_LABEL = 'Aus';
+const MENU_TITLE = N_('Tint Header Bar');
+const MENU_OFF_LABEL = N_('Off');
 const SWATCH_SIZE = 14; // Kantenlänge des Farbmusters im Menü (px)
 
 // Anpassen: Höhe der Kopfleiste (libadwaita/Ptyxis ~46 px, GNOME Terminal ~38–46 px)
@@ -48,7 +53,7 @@ export default class HeaderTint extends Extension {
         for (const actor of global.get_window_actors())
             this._track(actor.get_meta_window());
 
-        // Fenstermenü um das Untermenü "Kopfleiste färben" erweitern
+        // Fenstermenü um das Untermenü "Tint Header Bar" erweitern
         const ext = this;
         this._origBuildMenu = WindowMenu.prototype._buildMenu;
         const origBuildMenu = this._origBuildMenu;
@@ -75,10 +80,10 @@ export default class HeaderTint extends Extension {
 
     _addColorMenu(menu, window) {
         const current = savedColors.get(window.get_stable_sequence()) ?? null;
-        const sub = new PopupMenu.PopupSubMenuMenuItem(MENU_TITLE);
+        const sub = new PopupMenu.PopupSubMenuMenuItem(_(MENU_TITLE));
 
         for (const {rgb, label} of COLORS.values()) {
-            const item = sub.menu.addAction(label,
+            const item = sub.menu.addAction(_(label),
                 () => this._setColor(window, rgb));
             item.setOrnament(rgb === current
                 ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NO_DOT);
@@ -91,7 +96,7 @@ export default class HeaderTint extends Extension {
             item.insert_child_below(swatch, item.label);
         }
 
-        const off = sub.menu.addAction(MENU_OFF_LABEL,
+        const off = sub.menu.addAction(_(MENU_OFF_LABEL),
             () => this._setColor(window, null));
         off.setOrnament(current === null
             ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NO_DOT);

@@ -11,7 +11,8 @@ The color sticks to the window until you remove it or close the window.
 ### Window menu
 
 Right-click the header bar (or press Alt+Space) and open the submenu
-**Kopfleiste färben**. Pick a color, or **Aus** to remove it.
+**Tint Header Bar** (German: **Kopfleiste färben**). Pick a color, or **Off**
+to remove it.
 
 ### Title marker
 
@@ -28,6 +29,10 @@ Colors: `rot`, `orange`, `gelb`, `gruen`, `blau`, `lila`, `braun`, `schwarz`,
 `weiss`, and `aus` to remove the tint. `grün` and `weiß` work as well.
 
 ## Installation
+
+`install.sh` compiles the translations with `msgfmt` from gettext
+(Debian/Ubuntu: `sudo apt install gettext`). Without it the extension is
+installed with its English texts only.
 
 ```sh
 ./install.sh
@@ -49,6 +54,20 @@ Supported GNOME Shell versions: 45 to 51.
 The header height, opacity and corner radius are constants at the top of
 `extension.js` (`HEADER_HEIGHT`, `ALPHA`, `RADIUS`). The default height of
 46 px fits libadwaita apps such as Ptyxis.
+
+## Translations
+
+The menu texts are English and translated with gettext. Translations live in
+`po/`; `install.sh` compiles them into the extension. To add or update a
+language after changing the texts:
+
+```sh
+xgettext --from-code=UTF-8 --keyword=_ --keyword=N_ -o po/header-tint.pot extension.js
+msgmerge --update po/de.po po/header-tint.pot     # existing language
+msginit -i po/header-tint.pot -o po/fr.po -l fr   # new language
+```
+
+The color names in the title marker are not translated (see above).
 
 ## Lock screen
 
