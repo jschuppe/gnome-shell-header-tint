@@ -25,7 +25,7 @@ printf '\033]0;🎨 aus\007'    # remove the tint
 ```
 
 Colors: `rot`, `orange`, `gelb`, `gruen`, `blau`, `lila`, `braun`, `schwarz`,
-`weiss`, and `aus` to remove the tint.
+`weiss`, and `aus` to remove the tint. `grün` and `weiß` work as well.
 
 ## Installation
 

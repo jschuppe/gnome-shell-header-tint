@@ -12,31 +12,21 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {WindowMenu} from 'resource:///org/gnome/shell/ui/windowMenu.js';
 
-// Farbname -> RGB
+// Farbname -> RGB und Beschriftung im Fenstermenü
 const COLORS = new Map([
-    ['rot', '224,27,36'],
-    ['orange', '255,120,0'],
-    ['gelb', '246,211,45'],
-    ['gruen', '51,209,122'],
-    ['blau', '53,132,228'],
-    ['lila', '145,65,172'],
-    ['braun', '134,94,60'],
-    ['schwarz', '61,56,70'],
-    ['weiss', '222,221,218'],
+    ['rot', {rgb: '224,27,36', label: 'Rot'}],
+    ['orange', {rgb: '255,120,0', label: 'Orange'}],
+    ['gelb', {rgb: '246,211,45', label: 'Gelb'}],
+    ['gruen', {rgb: '51,209,122', label: 'Grün'}],
+    ['blau', {rgb: '53,132,228', label: 'Blau'}],
+    ['lila', {rgb: '145,65,172', label: 'Lila'}],
+    ['braun', {rgb: '134,94,60', label: 'Braun'}],
+    ['schwarz', {rgb: '61,56,70', label: 'Schwarz'}],
+    ['weiss', {rgb: '222,221,218', label: 'Weiß'}],
 ]);
-// Farbname -> Beschriftung im Fenstermenü
-const COLOR_LABELS = new Map([
-    ['rot', 'Rot'],
-    ['orange', 'Orange'],
-    ['gelb', 'Gelb'],
-    ['gruen', 'Grün'],
-    ['blau', 'Blau'],
-    ['lila', 'Lila'],
-    ['braun', 'Braun'],
-    ['schwarz', 'Schwarz'],
-    ['weiss', 'Weiß'],
-]);
-const MARKER = /^🎨\s*([a-z]+)/;
+const MARKER = /^🎨\s*([a-zäöüß]+)/;
+// Umlaute im Marker auf die Schlüssel von COLORS abbilden ("grün" -> "gruen")
+const UMLAUTS = {'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss'};
 const MENU_TITLE = 'Kopfleiste färben';
 const MENU_OFF_LABEL = 'Aus';
 const SWATCH_SIZE = 14; // Kantenlänge des Farbmusters im Menü (px)
@@ -87,8 +77,8 @@ export default class HeaderTint extends Extension {
         const current = savedColors.get(window.get_stable_sequence()) ?? null;
         const sub = new PopupMenu.PopupSubMenuMenuItem(MENU_TITLE);
 
-        for (const [name, rgb] of COLORS) {
-            const item = sub.menu.addAction(COLOR_LABELS.get(name) ?? name,
+        for (const {rgb, label} of COLORS.values()) {
+            const item = sub.menu.addAction(label,
                 () => this._setColor(window, rgb));
             item.setOrnament(rgb === current
                 ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NO_DOT);
@@ -203,7 +193,8 @@ export default class HeaderTint extends Extension {
             state.markerTitle = null;
         if (match && title !== state.markerTitle) {
             state.markerTitle = title;
-            state.rgb = match[1] === 'aus' ? null : COLORS.get(match[1]) ?? state.rgb;
+            const name = match[1].replace(/[äöüß]/g, c => UMLAUTS[c]);
+            state.rgb = name === 'aus' ? null : COLORS.get(name)?.rgb ?? state.rgb;
             if (state.rgb)
                 savedColors.set(win.get_stable_sequence(), state.rgb);
             else
