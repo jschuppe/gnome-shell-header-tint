@@ -65,10 +65,6 @@ const TINTABLE_TYPES = new Set([
 // So oft wartet _update() höchstens auf den Actor eines neuen Fensters
 const MAX_ACTOR_RETRIES = 10;
 
-// Gemerkte Farben je Fenster (stable sequence). Liegt auf Modulebene, damit sie
-// ein disable()/enable() der Extension (z.B. beim Sperrbildschirm) überstehen.
-const savedColors = new Map();
-
 export default class HeaderTint extends Extension {
     enable() {
         this._windows = new Map();
@@ -105,7 +101,7 @@ export default class HeaderTint extends Extension {
     _addColorMenu(menu, window) {
         if (!TINTABLE_TYPES.has(window.get_window_type()))
             return;
-        const current = savedColors.get(window.get_stable_sequence()) ?? null;
+        const current = this._windows?.get(window)?.rgb ?? null;
         const sub = new PopupMenu.PopupSubMenuMenuItem(_(MENU_TITLE));
 
         for (const {rgb, label} of COLORS.values()) {
@@ -149,10 +145,6 @@ export default class HeaderTint extends Extension {
         if (!state)
             return;
         state.rgb = rgb;
-        if (rgb)
-            savedColors.set(win.get_stable_sequence(), rgb);
-        else
-            savedColors.delete(win.get_stable_sequence());
         this._update(win);
     }
 
@@ -164,17 +156,13 @@ export default class HeaderTint extends Extension {
         // einmal, damit eine Farbwahl im Menü nicht beim nächsten Neuzeichnen
         // vom noch stehenden "🎨 <farbe>"-Titel überschrieben wird.
         const state = {overlay: null, ids: [], idleId: 0, markerTitle: null,
-            rgb: savedColors.get(win.get_stable_sequence()) ?? null};
+            rgb: null};
         this._windows.set(win, state);
 
         const update = () => this._update(win);
         state.ids.push(win.connect('notify::title', update));
         state.ids.push(win.connect('size-changed', update));
-        state.ids.push(win.connect('unmanaged', () => {
-            // Fenster geschlossen -> gemerkte Farbe verwerfen
-            savedColors.delete(win.get_stable_sequence());
-            this._untrack(win);
-        }));
+        state.ids.push(win.connect('unmanaged', () => this._untrack(win)));
         update();
     }
 
@@ -231,10 +219,6 @@ export default class HeaderTint extends Extension {
             let name = match[1].replace(/[äöüß]/g, c => UMLAUTS[c]);
             name = MARKER_ALIASES[name] ?? name;
             state.rgb = name === MARKER_OFF ? null : COLORS.get(name)?.rgb ?? state.rgb;
-            if (state.rgb)
-                savedColors.set(win.get_stable_sequence(), state.rgb);
-            else
-                savedColors.delete(win.get_stable_sequence());
         }
         const rgb = state.rgb;
 
