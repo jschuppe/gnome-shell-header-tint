@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Sendet den Farb-Marker "🎨 <farbe>" als Terminaltitel, auch aus Claude-Code-
-# Subprozessen (Bash-Tool, Hooks, Slash-Commands), die selbst kein /dev/tty haben.
-# Die Extension merkt sich die Farbe am Fenster; Claude darf den Titel danach
-# ganz normal dynamisch überschreiben.
+# Sendet den Farb-Marker "🎨 <farbe>" als Terminaltitel, auch aus Subprozessen
+# ohne eigenes /dev/tty (z.B. Tool-Aufrufe, Hooks oder Slash-Commands von
+# KI-Assistenten wie Claude Code). Die Extension merkt sich die Farbe am
+# Fenster; der Titel darf danach ganz normal dynamisch überschrieben werden.
 #
-# Aufruf: claude-color.sh <farbe>
+# Aufruf: header-tint.sh <farbe>
 #   farbe: rot orange gelb grün blau lila braun schwarz weiß | aus
 
 case "${1:-}" in

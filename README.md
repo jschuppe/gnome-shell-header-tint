@@ -58,12 +58,24 @@ and be redrawn on every unlock.
 
 ## Integrations
 
+### Shell script
+
+`integrations/header-tint.sh <color>` sets the title marker for the terminal
+window it runs in. It walks up the process tree to find the terminal, so it
+also works from subprocesses without their own TTY, such as tool calls, hooks
+or slash commands of AI assistants (Claude Code, Codex, Gemini CLI, ...).
+German and English color names are accepted (`grün`/`green`, `weiß`/`white`,
+...).
+
+```sh
+integrations/header-tint.sh blau
+```
+
 ### Claude Code
 
 `integrations/claude-code` adds a `/farbe <color>` slash command to Claude Code
-that tints the terminal window Claude runs in. The script walks up the process
-tree to find the terminal, so it also works from subprocesses without their own
-TTY.
+that tints the terminal window Claude runs in. It installs
+`integrations/header-tint.sh` to `~/.claude/bin`.
 
 ```sh
 integrations/claude-code/install.sh
